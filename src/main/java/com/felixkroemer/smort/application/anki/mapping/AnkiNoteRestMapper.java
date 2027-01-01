@@ -3,9 +3,9 @@ package com.felixkroemer.smort.application.anki.mapping;
 import com.felixkroemer.smort.application.anki.dto.AnkiDeckResponse;
 import com.felixkroemer.smort.application.anki.dto.AnkiNoteResponse;
 import com.felixkroemer.smort.application.anki.dto.DerivedNoteResponse;
+import com.felixkroemer.smort.domain.anki.AnkiDeck;
 import com.felixkroemer.smort.domain.anki.AnkiNote;
 import com.felixkroemer.smort.domain.anki.DerivedNote;
-import com.felixkroemer.smort.infrastructure.sqlite.anki.AnkiDeckEntity;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
@@ -26,9 +26,9 @@ public interface AnkiNoteRestMapper {
   @Mapping(source = "content", target = "flds")
   AnkiNoteResponse toAnkiNoteResponse(AnkiNote entity);
 
-  List<AnkiDeckResponse> toAnkiDeckResponse(List<AnkiDeckEntity> entities);
+  List<AnkiDeckResponse> toAnkiDeckResponse(List<AnkiDeck> decks);
 
-  AnkiDeckResponse toAnkiDeckResponse(AnkiDeckEntity entity);
+  AnkiDeckResponse toAnkiDeckResponse(AnkiDeck deck);
 
   default Instant map(Optional<Instant> value) {
     return value.orElse(null);
