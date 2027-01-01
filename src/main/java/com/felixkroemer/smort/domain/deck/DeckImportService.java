@@ -5,6 +5,7 @@ import com.felixkroemer.smort.common.exception.SmortException;
 import com.felixkroemer.smort.domain.anki.AnalysisService;
 import com.felixkroemer.smort.domain.anki.AnkiNote;
 import com.felixkroemer.smort.domain.anki.AnkiNoteService;
+import com.felixkroemer.smort.domain.anki.AnkiNoteType;
 import com.felixkroemer.smort.domain.anki.AnkiNoteTypeService;
 import com.felixkroemer.smort.domain.common.BulkFormatStatus;
 import com.felixkroemer.smort.domain.common.NoteSchema;
@@ -16,7 +17,6 @@ import com.felixkroemer.smort.infrastructure.dynamodb.deck.DeckMetaEntity;
 import com.felixkroemer.smort.infrastructure.dynamodb.deck.DeckRepository;
 import com.felixkroemer.smort.infrastructure.dynamodb.deck.DeckStatus;
 import com.felixkroemer.smort.infrastructure.dynamodb.deck.NoteEntity;
-import com.felixkroemer.smort.infrastructure.sqlite.anki.AnkiNoteTypeEntity;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -107,13 +107,13 @@ public class DeckImportService {
   private NoteEntity toNoteEntity(
       UUID deckId,
       AnkiNote ankiNote,
-      Map<Long, AnkiNoteTypeEntity> noteTypes,
+      Map<Long, AnkiNoteType> noteTypes,
       Map<String, NoteTypeTemplate> templates) {
     var noteType = noteTypes.get(ankiNote.getNoteTypeId());
-    var template = templates.get(noteType.getName());
+    var template = templates.get(noteType.name());
     if (template == null) {
       throw new SmortException(
-          "No template provided for note type. noteType={}", noteType.getName());
+          "No template provided for note type. noteType={}", noteType.name());
     }
     var schema =
         getNoteSchema(ankiNote.getContent(), template.frontTemplate(), template.backTemplate());

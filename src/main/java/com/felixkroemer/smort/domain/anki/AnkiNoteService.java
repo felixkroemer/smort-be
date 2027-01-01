@@ -44,7 +44,7 @@ public class AnkiNoteService {
     var note = ankiNoteRepository.findNoteByAnalysisIdAndNoteId(analysisId, noteId);
     return new AnkiNote(
         note.getId(),
-        noteTypeService.getContent(analysisId, note),
+        noteTypeService.getContent(analysisId, note.getNoteTypeId(), note.getFlds()),
         note.getGuid(),
         note.getNoteTypeId());
   }
@@ -66,7 +66,7 @@ public class AnkiNoteService {
             n ->
                 new AnkiNote(
                     n.getId(),
-                    noteTypeService.getContent(analysisId, n),
+                    noteTypeService.getContent(analysisId, n.getNoteTypeId(), n.getFlds()),
                     n.getGuid(),
                     n.getNoteTypeId()))
         .toList();
