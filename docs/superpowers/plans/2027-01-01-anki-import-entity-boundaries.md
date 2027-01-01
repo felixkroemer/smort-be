@@ -4,7 +4,7 @@
 
 **Goal:** Remove the remaining infrastructure types from controller/application-facing service signatures and mappers by introducing domain models for read-only Anki import types and moving `BulkFormatStatus` to domain, while leaving internal entity access inside services/repositories.
 
-**Architecture:** Services keep loading and mutating infrastructure entities internally through repositories. Public service methods that controllers or other domain services consume return domain objects mapped through MapStruct entity→domain mappers. Application REST mappers map domain objects to DTOs. `DeckKeys`/`AnalysisKeys` are hidden behind service methods so controllers do not import infrastructure key builders.
+**Architecture:** Services keep loading and mutating infrastructure entities internally through repositories. Public service methods that controllers or other domain services consume return domain objects mapped through MapStruct entity→domain mappers. Application REST mappers map domain objects to DTOs. Controllers are allowed to use infrastructure key builders (`DeckKeys`, `AnalysisKeys`) directly.
 
 **Tech Stack:** Java 25, Spring Boot 4, Lombok, MapStruct 1.6.3, AWS SDK DynamoDB enhanced client, JPA/SQLite.
 
@@ -18,6 +18,7 @@
 - Commit each task separately on `feat/no-entity-leaks` in the worktree `.worktrees/feat-no-entity-leaks`.
 - `AnkiDeck` domain model is minimal `(Long id, String name)`; do NOT add an `AnkiCard` domain model.
 - Card count (`deck.getCards().size()`) remains internal to `AnalysisImportService`.
+- Controller access to `DeckKeys`/`AnalysisKeys` is allowed; do not hide key builders behind service methods.
 
 ---
 
@@ -463,123 +464,25 @@ git commit -m "refactor(anki): return domain note types and remove entity from c
 
 ---
 
-### Task 5: Remove key-builder leaks from controllers
+### Task 5: Final boundary check
 
 **Files:**
-- Modify: `src/main/java/com/felixkroemer/smort/domain/deck/NoteService.java`
-- Modify: `src/main/java/com/felixkroemer/smort/domain/anki/AnkiNoteService.java`
-- Modify: `src/main/java/com/felixkroemer/smort/application/deck/DeckController.java`
-- Modify: `src/main/java/com/felixkroemer/smort/application/anki/AnalysisController.java`
-
-**Interfaces:**
-- Produces:
-  - `NoteService.getChat(UUID deckId, UUID noteId) -> List<ChatMessage>`
-  - `AnkiNoteService.getChat(UUID analysisId, Long noteId) -> List<ChatMessage>`
-
-- [ ] **Step 1: Add `getChat` to `NoteService`**
-
-Add inside `NoteService` (it already imports `ChatMessage`, `List`, `DeckKeys`, and `chatOrchestrationService`):
-
-```java
-  public List<ChatMessage> getChat(UUID deckId, UUID noteId) {
-    return chatOrchestrationService.getChat(DeckKeys.deckPk(deckId), noteId);
-  }
-```
-
-- [ ] **Step 2: Add `getChat` to `AnkiNoteService`**
-
-Add inside `AnkiNoteService` (it already imports `ChatMessage`, `List`, `AnalysisKeys`, and `chatOrchestrationService`):
-
-```java
-  public List<ChatMessage> getChat(UUID analysisId, Long noteId) {
-    return chatOrchestrationService.getChat(AnalysisKeys.analysisPk(analysisId), noteId);
-  }
-```
-
-- [ ] **Step 3: Update `DeckController`**
-
-Remove:
-
-```java
-import com.felixkroemer.smort.domain.chat.orchestration.ChatOrchestrationService;
-import com.felixkroemer.smort.infrastructure.dynamodb.keys.partition.DeckKeys;
-```
-
-Remove the field:
-
-```java
-  private final ChatOrchestrationService chatOrchestrationService;
-```
-
-Change `getChat`:
-
-```java
-  @GetMapping("/{deckId}/notes/{noteId}/chat")
-  public List<ChatMessageResponse> getChat(
-      @PathVariable("deckId") UUID deckId, @PathVariable("noteId") UUID noteId) {
-    var chatMessageResponses = noteService.getChat(deckId, noteId);
-    return chatMessageRestMapper.toChatMessageResponse(chatMessageResponses);
-  }
-```
-
-- [ ] **Step 4: Update `AnalysisController`**
-
-Remove:
-
-```java
-import com.felixkroemer.smort.domain.chat.orchestration.ChatOrchestrationService;
-import com.felixkroemer.smort.infrastructure.dynamodb.keys.partition.AnalysisKeys;
-```
-
-Remove the field:
-
-```java
-  private final ChatOrchestrationService chatOrchestrationService;
-```
-
-Change `getChat`:
-
-```java
-  @GetMapping("/{analysisId}/notes/{noteId}/chat")
-  public List<ChatMessageResponse> getChat(
-      @PathVariable("analysisId") UUID analysisId, @PathVariable("noteId") Long noteId) {
-    var chatMessageResponses = ankiNoteService.getChat(analysisId, noteId);
-    return chatMessageRestMapper.toChatMessageResponse(chatMessageResponses);
-  }
-```
-
-- [ ] **Step 5: Review and commit**
-
-Compilation skipped per AGENTS.md.
-
-```bash
-git add src/main/java/com/felixkroemer/smort/domain/deck/NoteService.java \
-  src/main/java/com/felixkroemer/smort/domain/anki/AnkiNoteService.java \
-  src/main/java/com/felixkroemer/smort/application/deck/DeckController.java \
-  src/main/java/com/felixkroemer/smort/application/anki/AnalysisController.java
-git commit -m "refactor(application): hide key builders behind service methods"
-```
-
----
-
-### Task 6: Final boundary check
-
-**Files:**
-- Verify/modify: any leftover infrastructure imports in `application/`.
+- Verify/modify: any leftover infrastructure entity/enum imports in `application/`.
 
 **Interfaces:**
 - Consumes: all previous tasks.
-- Produces: application layer free of infrastructure imports.
+- Produces: application layer free of infrastructure entity/enum imports (key builders remain allowed).
 
-- [ ] **Step 1: Check application layer for infrastructure imports**
+- [ ] **Step 1: Check application layer for entity/enum infrastructure imports**
 
 Run:
 
 ```bash
-grep -rn "import com.felixkroemer.smort.infrastructure" src/main/java/com/felixkroemer/smort/application || true
+grep -rn "import com.felixkroemer.smort.infrastructure" src/main/java/com/felixkroemer/smort/application \
+  | grep -v "infrastructure\.dynamodb\.keys\.partition" || true
 ```
 
-Expected: no output.
+Expected: no output. `infrastructure.dynamodb.keys.partition.DeckKeys` and `AnalysisKeys` in controllers are allowed and must not be reported.
 
 - [ ] **Step 2: Check for leaked Anki entities in public service signatures**
 

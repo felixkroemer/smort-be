@@ -8,9 +8,10 @@ Continue the hexagonal boundary work by removing the remaining infrastructure
 types from controller/application-facing service signatures and mappers. The
 read-only Anki import types (`AnkiDeckEntity`, `AnkiNoteTypeEntity`) get domain
 models and entity→domain mappers, services return domain objects, and the
-remaining infrastructure leaks (`BulkFormatStatus`, `DeckKeys`, `AnalysisKeys`,
-`AnkiNoteEntity` in a public service signature) are removed from the
-application boundary.
+remaining infrastructure leaks (`BulkFormatStatus` and `AnkiNoteEntity` in a
+public service signature) are removed from the application boundary. Accessing
+the infrastructure key builders (`DeckKeys`, `AnalysisKeys`) from controllers
+is explicitly allowed and stays as-is.
 
 Services still load anki entities through repositories for internal use (for
 example `AnkiNoteEntity` inside `AnkiNoteService`). Repositories remain
@@ -58,11 +59,6 @@ In `domain/anki/mapping/`, using
 - `AnkiNoteService`:
   - calls `noteTypeService.getContent(analysisId, note.getNoteTypeId(),
     note.getFlds())` in `getNote` and `getNotes`.
-  - add `getChat(UUID analysisId, Long noteId)` returning `List<ChatMessage>`,
-    wrapping `chatOrchestrationService.getChat(AnalysisKeys.analysisPk(analysisId), noteId)`.
-- `NoteService`:
-  - add `getChat(UUID deckId, UUID noteId)` returning `List<ChatMessage>`,
-    wrapping `chatOrchestrationService.getChat(DeckKeys.deckPk(deckId), noteId)`.
 - `DeckImportService`:
   - `toNoteEntity` takes `Map<Long, AnkiNoteType>`; uses `noteType.name()`.
 
@@ -93,12 +89,9 @@ change.
   mappings; keep `Optional<Instant>` converter.
 - `AnalysisController`:
   - `getNoteTypes` maps `AnkiNoteType` accessors (`name()`, `fields()`).
-  - `getChat` calls `ankiNoteService.getChat(analysisId, noteId)`.
-  - remove `AnkiNoteTypeEntity`, `AnalysisKeys`, and
-    `chatOrchestrationService` references.
-- `DeckController`:
-  - `getChat` calls `noteService.getChat(deckId, noteId)`.
-  - remove `DeckKeys` and `chatOrchestrationService` references.
+  - remove the `AnkiNoteTypeEntity` import. `AnalysisKeys` and
+    `chatOrchestrationService` usage in `getChat` stays.
+- `DeckController` is unchanged; its `DeckKeys` usage is allowed.
 
 REST endpoint paths, request/response DTO fields, and JSON wire shapes stay
 unchanged.
@@ -107,7 +100,8 @@ unchanged.
 
 - `AnkiCard` domain model and card-level data
 - Moving `AnalysisStatus` or `DeckStatus` to domain
-- Moving key builders out of infrastructure; only controller usage is removed
+- Moving key builders out of infrastructure or hiding `DeckKeys`/`AnalysisKeys`
+  behind service methods (controller usage is allowed)
 - Repository ports and domain→entity write mappings
 - Note count semantics (`cards.size()` stays as-is)
 - New tests unless explicitly requested (per AGENTS.md)
@@ -148,7 +142,6 @@ human.
   - `domain/anki/AnalysisBulkFormatService.java`
   - `domain/deck/DeckImportService.java`
   - `domain/deck/DeckBulkFormatService.java`
-  - `domain/deck/NoteService.java`
   - `domain/common/BulkFormat.java`
   - `domain/common/BulkFormatEngine.java`
 - Modified infrastructure:
@@ -159,5 +152,4 @@ human.
 - Modified application:
   - `application/anki/mapping/AnkiNoteRestMapper.java`
   - `application/anki/mapping/BulkFormatRestMapper.java`
-  - `application/anki/AnalysisController.java`
-  - `application/deck/DeckController.java`
+  - `application/anki/AnalysisController.java` (note types only; chat/getChat unchanged)
