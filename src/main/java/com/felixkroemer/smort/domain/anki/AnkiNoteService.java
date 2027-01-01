@@ -2,6 +2,7 @@ package com.felixkroemer.smort.domain.anki;
 
 import com.felixkroemer.smort.common.exception.NotFoundException;
 import com.felixkroemer.smort.domain.anki.mapping.DerivedNoteEntityMapper;
+import com.felixkroemer.smort.domain.chat.ChatMessage;
 import com.felixkroemer.smort.domain.chat.ChatResponse;
 import com.felixkroemer.smort.domain.chat.NoteChatContext;
 import com.felixkroemer.smort.domain.chat.StoreNoteToolChatResponse;
@@ -10,7 +11,6 @@ import com.felixkroemer.smort.domain.chat.orchestration.ChatOrchestrationService
 import com.felixkroemer.smort.domain.common.NoteSchema;
 import com.felixkroemer.smort.domain.user.FormattingSettingsResolver;
 import com.felixkroemer.smort.infrastructure.dynamodb.anki.*;
-import com.felixkroemer.smort.infrastructure.dynamodb.chat.ChatMessageEntity;
 import com.felixkroemer.smort.infrastructure.dynamodb.chat.ChatRepository;
 import com.felixkroemer.smort.infrastructure.dynamodb.keys.partition.AnalysisKeys;
 import com.felixkroemer.smort.infrastructure.sqlite.anki.AnkiNoteEntity;
@@ -49,7 +49,12 @@ public class AnkiNoteService {
         note.getNoteTypeId());
   }
 
-  public Optional<DerivedNoteEntity> getDerivedNote(UUID analysisId, Long noteId) {
+  public Optional<DerivedNote> getDerivedNote(UUID analysisId, Long noteId) {
+    return getDerivedNoteEntity(analysisId, noteId)
+        .map(entity -> derivedNoteEntityMapper.toDerivedNote(analysisId, entity));
+  }
+
+  private Optional<DerivedNoteEntity> getDerivedNoteEntity(UUID analysisId, Long noteId) {
     return derivedNoteRepository.findDerivedNotedByAnalysisIdAndNoteId(analysisId, noteId);
   }
 
@@ -67,30 +72,32 @@ public class AnkiNoteService {
         .toList();
   }
 
-  public List<DerivedNoteEntity> getDerivedNotes(UUID analysisId) {
-    return derivedNoteRepository.findDerivedNotesByAnalysisId(analysisId);
+  public List<DerivedNote> getDerivedNotes(UUID analysisId) {
+    return derivedNoteRepository.findDerivedNotesByAnalysisId(analysisId).stream()
+        .map(entity -> derivedNoteEntityMapper.toDerivedNote(analysisId, entity))
+        .toList();
   }
 
-  public Map<DerivedNoteEntity, String> getDerivedNoteToGuidMapping(
-      UUID analysisId, List<DerivedNoteEntity> derivedNotes) {
+  public Map<DerivedNote, String> getDerivedNoteToGuidMapping(
+      UUID analysisId, List<DerivedNote> derivedNotes) {
     var derivedNoteIds =
-        derivedNotes.stream().map(DerivedNoteEntity::getNoteId).collect(Collectors.toSet());
+        derivedNotes.stream().map(DerivedNote::noteId).collect(Collectors.toSet());
     var guidByNoteId =
         ankiNoteRepository.findNotesByAnalysisIdAndNoteIdIn(analysisId, derivedNoteIds).stream()
             .collect(Collectors.toMap(AnkiNoteEntity::getId, AnkiNoteEntity::getGuid));
 
     return derivedNotes.stream()
-        .collect(Collectors.toMap(Function.identity(), d -> guidByNoteId.get(d.getNoteId())));
+        .collect(Collectors.toMap(Function.identity(), d -> guidByNoteId.get(d.noteId())));
   }
 
   public Map<String, String> getContent(UUID analysisId, Long noteId) {
     var note = getNote(analysisId, noteId);
-    return getDerivedNote(analysisId, noteId)
+    return getDerivedNoteEntity(analysisId, noteId)
         .map(DerivedNoteEntity::getContent)
         .orElseGet(note::getContent);
   }
 
-  public List<ChatMessageEntity> formatNote(UUID analysisId, Long noteId) {
+  public List<ChatMessage> formatNote(UUID analysisId, Long noteId) {
     var content = getContent(analysisId, noteId);
     var formatInstructions =
         formattingSettingsResolver.resolve(analysisService.getAnalysis(analysisId).getAnalysisSettings());
@@ -101,7 +108,7 @@ public class AnkiNoteService {
             (tx, toolCall) -> {
               var m = (StoreNoteToolChatResponse) toolCall;
               var derivedNote =
-                  getDerivedNote(analysisId, noteId)
+                  getDerivedNoteEntity(analysisId, noteId)
                       .map(
                           d -> {
                             d.setFront(m.front());
@@ -129,13 +136,13 @@ public class AnkiNoteService {
     return chatMessages;
   }
 
-  public DerivedNoteEntity updateNote(UUID analysisId, Long noteId, String front, String back) {
+  public DerivedNote updateNote(UUID analysisId, Long noteId, String front, String back) {
     if (!ankiNoteRepository.noteExists(analysisId, noteId)) {
       throw new NotFoundException("Note not found. id={}", noteId);
     }
 
     var derivedNote =
-        getDerivedNote(analysisId, noteId)
+        getDerivedNoteEntity(analysisId, noteId)
             .map(
                 d -> {
                   d.setFront(front);
@@ -152,10 +159,10 @@ public class AnkiNoteService {
     chatOrchestrationService.storeNote(
         AnalysisKeys.analysisPk(analysisId), noteId, front, back, toolHandlers);
 
-    return derivedNote;
+    return derivedNoteEntityMapper.toDerivedNote(analysisId, derivedNote);
   }
 
-  public List<ChatMessageEntity> chat(UUID analysisId, Long noteId, String message) {
+  public List<ChatMessage> chat(UUID analysisId, Long noteId, String message) {
     var content = getContent(analysisId, noteId);
 
     var formatInstructions =

@@ -167,7 +167,7 @@ public class AnalysisController {
       sb.append(
           String.join(
               "\t",
-              Stream.of(derivedNote.getBack())
+              Stream.of(derivedNote.back())
                   .map(fld -> fld.replace("\"", "\"\""))
                   .map(fld -> "\"" + fld + "\"")
                   .toList()));
