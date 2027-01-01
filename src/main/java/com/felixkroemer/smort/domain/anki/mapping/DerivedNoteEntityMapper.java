@@ -1,5 +1,6 @@
 package com.felixkroemer.smort.domain.anki.mapping;
 
+import com.felixkroemer.smort.domain.anki.DerivedNote;
 import com.felixkroemer.smort.domain.common.NoteSchema;
 import com.felixkroemer.smort.infrastructure.dynamodb.anki.DerivedNoteEntity;
 import com.felixkroemer.smort.infrastructure.dynamodb.keys.partition.AnalysisKeys;
@@ -14,6 +15,9 @@ import org.mapstruct.ReportingPolicy;
 
 @Mapper(componentModel = "spring", unmappedTargetPolicy = ReportingPolicy.ERROR)
 public interface DerivedNoteEntityMapper {
+
+  @Mapping(target = "analysisId", source = "analysisId")
+  DerivedNote toDerivedNote(UUID analysisId, DerivedNoteEntity entity);
 
   @Mapping(target = "noteId", source = "noteId")
   @Mapping(target = "front", source = "noteSchema.front")
