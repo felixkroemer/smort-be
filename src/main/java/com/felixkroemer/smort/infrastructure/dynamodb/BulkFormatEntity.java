@@ -1,5 +1,6 @@
 package com.felixkroemer.smort.infrastructure.dynamodb;
 
+import com.felixkroemer.smort.domain.common.BulkFormatStatus;
 import java.time.Instant;
 import lombok.Getter;
 import lombok.NoArgsConstructor;

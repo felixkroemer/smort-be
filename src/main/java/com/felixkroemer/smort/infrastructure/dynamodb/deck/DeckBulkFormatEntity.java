@@ -1,7 +1,7 @@
 package com.felixkroemer.smort.infrastructure.dynamodb.deck;
 
+import com.felixkroemer.smort.domain.common.BulkFormatStatus;
 import com.felixkroemer.smort.infrastructure.dynamodb.BulkFormatEntity;
-import com.felixkroemer.smort.infrastructure.dynamodb.BulkFormatStatus;
 import com.felixkroemer.smort.infrastructure.dynamodb.keys.partition.DeckKeys;
 import com.felixkroemer.smort.infrastructure.dynamodb.keys.sort.BulkFormatKeys;
 import java.time.Instant;
