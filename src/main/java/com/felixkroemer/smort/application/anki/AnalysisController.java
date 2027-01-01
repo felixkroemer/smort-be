@@ -14,10 +14,10 @@ import com.felixkroemer.smort.domain.anki.AnalysisBulkFormatService;
 import com.felixkroemer.smort.domain.anki.AnalysisImportService;
 import com.felixkroemer.smort.domain.anki.AnalysisService;
 import com.felixkroemer.smort.domain.anki.AnkiNoteService;
+import com.felixkroemer.smort.domain.anki.AnkiNoteType;
 import com.felixkroemer.smort.domain.anki.AnkiNoteTypeService;
 import com.felixkroemer.smort.domain.chat.orchestration.ChatOrchestrationService;
 import com.felixkroemer.smort.infrastructure.dynamodb.keys.partition.AnalysisKeys;
-import com.felixkroemer.smort.infrastructure.sqlite.anki.AnkiNoteTypeEntity;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
@@ -145,7 +145,7 @@ public class AnalysisController {
   public Map<String, List<String>> getNoteTypes(@PathVariable("analysisId") UUID analysisId) {
     var noteTypes = ankiNoteTypeService.getNoteTypes(analysisId);
     return noteTypes.stream()
-        .collect(Collectors.toMap(AnkiNoteTypeEntity::getName, AnkiNoteTypeEntity::getFields));
+        .collect(Collectors.toMap(AnkiNoteType::name, AnkiNoteType::fields));
   }
 
   @GetMapping("/{analysisId}/derivedNotes/export")

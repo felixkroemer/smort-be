@@ -1,4 +1,4 @@
-package com.felixkroemer.smort.infrastructure.dynamodb;
+package com.felixkroemer.smort.domain.common;
 
 public enum BulkFormatStatus {
   PENDING,

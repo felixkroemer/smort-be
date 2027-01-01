@@ -3,6 +3,7 @@ package com.felixkroemer.smort.domain.anki;
 import com.felixkroemer.smort.common.config.SmortProperties;
 import com.felixkroemer.smort.common.exception.NotFoundException;
 import com.felixkroemer.smort.common.exception.SmortException;
+import com.felixkroemer.smort.domain.anki.mapping.AnkiDeckEntityMapper;
 import com.felixkroemer.smort.infrastructure.dynamodb.anki.AnalysisMetaEntity;
 import com.felixkroemer.smort.infrastructure.dynamodb.anki.AnalysisMetaRepository;
 import com.felixkroemer.smort.infrastructure.dynamodb.anki.AnalysisStatus;
@@ -26,6 +27,7 @@ public class AnalysisImportService {
   private final AnalysisMetaRepository analysisMetaRepository;
   private final AnkiNoteRepository ankiNoteRepository;
   private final AnalysisService analysisService;
+  private final AnkiDeckEntityMapper ankiDeckEntityMapper;
 
   private final SmortProperties smortProperties;
 
@@ -79,8 +81,8 @@ public class AnalysisImportService {
     log.info("Upload complete for analysis. id={}, size={}KB", analysisId, bytes.length / 1024.0);
   }
 
-  public List<AnkiDeckEntity> getDecks(UUID analysisId) {
-    return ankiNoteRepository.findDecksByAnalysisId(analysisId);
+  public List<AnkiDeck> getDecks(UUID analysisId) {
+    return ankiDeckEntityMapper.toAnkiDecks(ankiNoteRepository.findDecksByAnalysisId(analysisId));
   }
 
   public void setDeck(UUID analysisId, Long deckId) {
@@ -93,18 +95,20 @@ public class AnalysisImportService {
           analysis.getStatus());
     }
 
-    var deck =
-        getDecks(analysisId).stream()
-            .filter(d -> d.getId().equals(deckId))
-            .findAny()
-            .orElseThrow(
-                () ->
-                    new NotFoundException("Deck not found. id={}, deckId={}", analysisId, deckId));
+    var deck = getDeckEntity(analysisId, deckId);
 
     analysis.setStatus(AnalysisStatus.DECK_SELECTED);
     analysis.setDeckId(deckId);
     analysis.setDeckName(deck.getName());
     analysis.setNoteCount(deck.getCards().size());
     analysisMetaRepository.save(analysis);
+  }
+
+  private AnkiDeckEntity getDeckEntity(UUID analysisId, Long deckId) {
+    return ankiNoteRepository.findDecksByAnalysisId(analysisId).stream()
+        .filter(d -> d.getId().equals(deckId))
+        .findAny()
+        .orElseThrow(
+            () -> new NotFoundException("Deck not found. id={}, deckId={}", analysisId, deckId));
   }
 }

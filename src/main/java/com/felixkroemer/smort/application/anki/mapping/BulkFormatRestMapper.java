@@ -2,7 +2,7 @@ package com.felixkroemer.smort.application.anki.mapping;
 
 import com.felixkroemer.smort.application.anki.dto.BulkFormatResponse;
 import com.felixkroemer.smort.domain.common.BulkFormat;
-import com.felixkroemer.smort.infrastructure.dynamodb.BulkFormatStatus;
+import com.felixkroemer.smort.domain.common.BulkFormatStatus;
 import org.mapstruct.Mapper;
 import org.mapstruct.ReportingPolicy;
 

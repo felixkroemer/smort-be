@@ -3,7 +3,6 @@ package com.felixkroemer.smort.domain.common;
 import com.felixkroemer.smort.common.exception.BulkFormatCancelledException;
 import com.felixkroemer.smort.infrastructure.dynamodb.BulkFormatEntity;
 import com.felixkroemer.smort.infrastructure.dynamodb.BulkFormatRepository;
-import com.felixkroemer.smort.infrastructure.dynamodb.BulkFormatStatus;
 import java.time.Instant;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
