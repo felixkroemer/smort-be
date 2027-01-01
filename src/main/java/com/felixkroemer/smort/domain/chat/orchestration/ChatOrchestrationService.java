@@ -1,6 +1,7 @@
 package com.felixkroemer.smort.domain.chat.orchestration;
 
 import com.felixkroemer.smort.common.exception.SmortException;
+import com.felixkroemer.smort.domain.chat.ChatMessage;
 import com.felixkroemer.smort.domain.chat.ChatMessageMeta;
 import com.felixkroemer.smort.domain.chat.ChatResponse;
 import com.felixkroemer.smort.domain.chat.DeckChatContext;
@@ -13,6 +14,7 @@ import com.felixkroemer.smort.domain.chat.llm.DeckChatService;
 import com.felixkroemer.smort.domain.chat.llm.DeckChatToolType;
 import com.felixkroemer.smort.domain.chat.llm.NoteChatService;
 import com.felixkroemer.smort.domain.chat.llm.NoteChatToolType;
+import com.felixkroemer.smort.domain.chat.mapping.ChatMessageEntityMapper;
 import com.felixkroemer.smort.infrastructure.dynamodb.chat.AbstractChatMessageEntity;
 import com.felixkroemer.smort.infrastructure.dynamodb.chat.ChatMessageEntity;
 import com.felixkroemer.smort.infrastructure.dynamodb.chat.ChatRepository;
@@ -37,12 +39,15 @@ public class ChatOrchestrationService {
   private final ChatRepository chatRepository;
   private final DynamoDbEnhancedClient enhancedClient;
   private final UserActionContextService userActionContextService;
+  private final ChatMessageEntityMapper chatMessageEntityMapper;
 
-  public <T> List<ChatMessageEntity> getChat(String pk, T entityId) {
-    return chatRepository.findAll(pk, entityId);
+  public <T> List<ChatMessage> getChat(String pk, T entityId) {
+    return chatRepository.findAll(pk, entityId).stream()
+        .map(chatMessageEntityMapper::toChatMessage)
+        .toList();
   }
 
-  public <T> List<ChatMessageEntity> formatNote(
+  public <T> List<ChatMessage> formatNote(
       String pk,
       T entityId,
       String front,
@@ -53,7 +58,7 @@ public class ChatOrchestrationService {
         pk, entityId, Map.of("front", front, "back", back), formatInstructions, toolHandlers);
   }
 
-  public <T> List<ChatMessageEntity> formatNote(
+  public <T> List<ChatMessage> formatNote(
       String pk,
       T entityId,
       Map<String, String> content,
@@ -83,10 +88,10 @@ public class ChatOrchestrationService {
     applyToolEffect(txBuilder, storeNoteToolChatMessage, toolHandlers);
     enhancedClient.transactWriteItems(txBuilder.build());
 
-    return List.of(formatChatMessageEntity);
+    return List.of(chatMessageEntityMapper.toChatMessage(formatChatMessageEntity));
   }
 
-  public <T> List<ChatMessageEntity> storeNote(
+  public <T> List<ChatMessage> storeNote(
       String pk,
       T entityId,
       String front,
@@ -117,10 +122,10 @@ public class ChatOrchestrationService {
     applyToolEffect(txBuilder, storeNoteToolChatMessage, toolHandlers);
     enhancedClient.transactWriteItems(txBuilder.build());
 
-    return List.of(storeNoteChatMessageEntity);
+    return List.of(chatMessageEntityMapper.toChatMessage(storeNoteChatMessageEntity));
   }
 
-  public List<ChatMessageEntity> noteChat(
+  public List<ChatMessage> noteChat(
       String pk,
       NoteChatContext<?> ctx,
       String message,
@@ -136,17 +141,19 @@ public class ChatOrchestrationService {
         noteChatService.chat(
             ctx, message, formatInstructions, latestChatMessageResponseId, userActionContext);
 
-    return switch (chatMessage) {
-      case TextChatResponse r ->
-          handleChatMessageTextResponse(pk, ctx.noteId(), message, r, latestChatMessageResponseId);
-      case StoreNoteToolChatResponse r ->
-          handleStoreNoteToolResponse(
-              pk, ctx.noteId(), message, r, latestChatMessageResponseId, toolHandlers);
-      default -> throw new SmortException("Unexpected message type received");
-    };
+    var chatMessages =
+        switch (chatMessage) {
+          case TextChatResponse r ->
+              handleChatMessageTextResponse(pk, ctx.noteId(), message, r, latestChatMessageResponseId);
+          case StoreNoteToolChatResponse r ->
+              handleStoreNoteToolResponse(
+                  pk, ctx.noteId(), message, r, latestChatMessageResponseId, toolHandlers);
+          default -> throw new SmortException("Unexpected message type received");
+        };
+    return chatMessages.stream().map(chatMessageEntityMapper::toChatMessage).toList();
   }
 
-  public List<ChatMessageEntity> deckChat(
+  public List<ChatMessage> deckChat(
       String pk,
       DeckChatContext ctx,
       String message,
@@ -162,14 +169,16 @@ public class ChatOrchestrationService {
         deckChatService.chat(
             ctx, message, formatInstructions, latestChatMessageResponseId, userActionContext);
 
-    return switch (chatMessage) {
-      case TextChatResponse r ->
-          handleChatMessageTextResponse(pk, ctx.deckId(), message, r, latestChatMessageResponseId);
-      case DraftNoteToolChatResponse r ->
-          handleDraftNoteToolResponse(
-              pk, ctx.deckId(), r, latestChatMessageResponseId, toolHandlers);
-      default -> throw new SmortException("Unexpected message type received");
-    };
+    var chatMessages =
+        switch (chatMessage) {
+          case TextChatResponse r ->
+              handleChatMessageTextResponse(pk, ctx.deckId(), message, r, latestChatMessageResponseId);
+          case DraftNoteToolChatResponse r ->
+              handleDraftNoteToolResponse(
+                  pk, ctx.deckId(), r, latestChatMessageResponseId, toolHandlers);
+          default -> throw new SmortException("Unexpected message type received");
+        };
+    return chatMessages.stream().map(chatMessageEntityMapper::toChatMessage).toList();
   }
 
   private @NonNull <T> List<ChatMessageEntity> handleStoreNoteToolResponse(
