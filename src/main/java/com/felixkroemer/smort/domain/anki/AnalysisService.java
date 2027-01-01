@@ -69,7 +69,7 @@ public class AnalysisService {
     analysisMetaRepository.save(analysis);
   }
 
-  public AnalysisMetaEntity getMeta(UUID analysisId) {
+  AnalysisMetaEntity getMeta(UUID analysisId) {
     return analysisMetaRepository
         .findAnalysisMetaByAnalysisId(analysisId)
         .orElseThrow(

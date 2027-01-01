@@ -139,7 +139,7 @@ public class AnalysisBulkFormatService {
   private List<NoteToProcess> computeNotesToProcess(AnalysisBulkFormatEntity job) {
     var notes = ankiNoteService.getNotes(job.getAnalysisId());
     var existingDerivedNotes =
-        ankiNoteService.getDerivedNotes(job.getAnalysisId()).stream()
+        derivedNoteRepository.findDerivedNotesByAnalysisId(job.getAnalysisId()).stream()
             .collect(
                 Collectors.toMap(
                     DerivedNoteEntity::getNoteId, Function.identity(), (first, second) -> first));

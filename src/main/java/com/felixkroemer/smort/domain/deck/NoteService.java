@@ -2,6 +2,7 @@ package com.felixkroemer.smort.domain.deck;
 
 import com.felixkroemer.smort.common.exception.NotFoundException;
 import com.felixkroemer.smort.common.exception.SmortException;
+import com.felixkroemer.smort.domain.chat.ChatMessage;
 import com.felixkroemer.smort.domain.chat.ChatResponse;
 import com.felixkroemer.smort.domain.chat.NoteChatContext;
 import com.felixkroemer.smort.domain.chat.StoreNoteToolChatResponse;
@@ -10,7 +11,6 @@ import com.felixkroemer.smort.domain.chat.orchestration.ChatOrchestrationService
 import com.felixkroemer.smort.domain.common.NoteSchema;
 import com.felixkroemer.smort.domain.deck.mapping.NoteEntityMapper;
 import com.felixkroemer.smort.domain.user.FormattingSettingsResolver;
-import com.felixkroemer.smort.infrastructure.dynamodb.chat.ChatMessageEntity;
 import com.felixkroemer.smort.infrastructure.dynamodb.chat.ChatRepository;
 import com.felixkroemer.smort.infrastructure.dynamodb.deck.DeckRepository;
 import com.felixkroemer.smort.infrastructure.dynamodb.deck.NoteEntity;
@@ -41,20 +41,27 @@ public class NoteService {
   private final FormattingSettingsResolver formattingSettingsResolver;
   private final DynamoDbEnhancedClient enhancedClient;
 
-  public NoteEntity getNote(UUID deckId, UUID noteId) {
+  public Note getNote(UUID deckId, UUID noteId) {
+    return noteEntityMapper.toNote(getNoteEntity(deckId, noteId));
+  }
+
+  private NoteEntity getNoteEntity(UUID deckId, UUID noteId) {
     return deckRepository
         .findNoteByDeckIdAndNoteId(deckId, noteId)
         .orElseThrow(() -> new NotFoundException("Could not find note. id={}", noteId));
   }
 
-  public List<NoteEntity> getNotes(UUID deckId) {
-    return deckRepository.findNotesByDeckId(deckId);
+  public List<Note> getNotes(UUID deckId) {
+    return deckRepository.findNotesByDeckId(deckId).stream()
+        .map(noteEntityMapper::toNote)
+        .toList();
   }
 
-  public List<NoteEntity> getAllNotes() {
+  public List<Note> getAllNotes() {
     var deckIds = deckService.getDecks().stream().map(Deck::getDeckId).collect(Collectors.toSet());
     return deckRepository.findNotesByUserId("default").stream()
         .filter(note -> deckIds.contains(note.getDeckId()))
+        .map(noteEntityMapper::toNote)
         .toList();
   }
 
@@ -122,8 +129,8 @@ public class NoteService {
         uniqueNoteIds);
   }
 
-  public List<ChatMessageEntity> formatNote(UUID deckId, UUID noteId) {
-    var note = getNote(deckId, noteId);
+  public List<ChatMessage> formatNote(UUID deckId, UUID noteId) {
+    var note = getNoteEntity(deckId, noteId);
 
     Map<Class<? extends ChatResponse>, ToolCallHandler> toolHandlers =
         Map.of(
@@ -152,8 +159,8 @@ public class NoteService {
     return chatMessages;
   }
 
-  public NoteEntity updateNote(UUID deckId, UUID noteId, String front, String back) {
-    var note = getNote(deckId, noteId);
+  public Note updateNote(UUID deckId, UUID noteId, String front, String back) {
+    var note = getNoteEntity(deckId, noteId);
 
     Map<Class<? extends ChatResponse>, ToolCallHandler> toolHandlers =
         Map.of(
@@ -168,11 +175,11 @@ public class NoteService {
     chatOrchestrationService.storeNote(
         DeckKeys.deckPk(deckId), noteId, front, back, toolHandlers);
 
-    return note;
+    return noteEntityMapper.toNote(note);
   }
 
-  public List<ChatMessageEntity> chat(UUID deckId, UUID noteId, String message) {
-    var note = getNote(deckId, noteId);
+  public List<ChatMessage> chat(UUID deckId, UUID noteId, String message) {
+    var note = getNoteEntity(deckId, noteId);
 
     String formatInstructions =
         formattingSettingsResolver.resolve(deckService.getDeckSettings(deckId));

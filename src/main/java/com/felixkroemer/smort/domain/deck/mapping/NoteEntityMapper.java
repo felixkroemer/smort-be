@@ -1,6 +1,7 @@
 package com.felixkroemer.smort.domain.deck.mapping;
 
 import com.felixkroemer.smort.domain.common.NoteSchema;
+import com.felixkroemer.smort.domain.deck.Note;
 import com.felixkroemer.smort.infrastructure.dynamodb.deck.NoteEntity;
 import com.felixkroemer.smort.infrastructure.dynamodb.keys.partition.DeckKeys;
 import com.felixkroemer.smort.infrastructure.dynamodb.keys.partition.NotePartitionKeys;
@@ -15,6 +16,8 @@ import org.mapstruct.ReportingPolicy;
 
 @Mapper(componentModel = "spring", unmappedTargetPolicy = ReportingPolicy.ERROR)
 public interface NoteEntityMapper {
+
+  Note toNote(NoteEntity entity);
 
   @Mapping(target = "id", source = "noteId")
   @Mapping(target = "deckId", source = "deckId")

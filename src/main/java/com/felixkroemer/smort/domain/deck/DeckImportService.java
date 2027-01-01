@@ -11,6 +11,7 @@ import com.felixkroemer.smort.domain.deck.mapping.DeckEntityMapper;
 import com.felixkroemer.smort.domain.deck.mapping.NoteEntityMapper;
 import com.felixkroemer.smort.infrastructure.dynamodb.BulkFormatStatus;
 import com.felixkroemer.smort.infrastructure.dynamodb.anki.DerivedNoteEntity;
+import com.felixkroemer.smort.infrastructure.dynamodb.anki.DerivedNoteRepository;
 import com.felixkroemer.smort.infrastructure.dynamodb.deck.DeckMetaEntity;
 import com.felixkroemer.smort.infrastructure.dynamodb.deck.DeckRepository;
 import com.felixkroemer.smort.infrastructure.dynamodb.deck.DeckStatus;
@@ -38,6 +39,7 @@ public class DeckImportService {
   private final AnkiNoteService ankiNoteService;
   private final AnkiNoteTypeService ankiNoteTypeService;
   private final DeckRepository deckRepository;
+  private final DerivedNoteRepository derivedNoteRepository;
   private final NoteEntityMapper noteEntityMapper;
   private final DeckEntityMapper deckEntityMapper;
 
@@ -55,7 +57,7 @@ public class DeckImportService {
     var deck = createDeck(analysis.getDeckName());
 
     var notes = ankiNoteService.getNotes(analysisId);
-    var derivedNotes = ankiNoteService.getDerivedNotes(analysisId);
+    var derivedNotes = derivedNoteRepository.findDerivedNotesByAnalysisId(analysisId);
     var derivedNoteKeys =
         derivedNotes.stream().map(DerivedNoteEntity::getNoteId).collect(Collectors.toSet());
     var unmappedNotes =

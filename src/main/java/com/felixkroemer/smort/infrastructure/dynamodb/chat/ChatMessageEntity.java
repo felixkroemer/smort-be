@@ -1,5 +1,6 @@
 package com.felixkroemer.smort.infrastructure.dynamodb.chat;
 
+import com.felixkroemer.smort.domain.chat.ChatMessageType;
 import com.felixkroemer.smort.infrastructure.dynamodb.keys.sort.ChatKeys;
 import java.time.Instant;
 import java.util.Map;

@@ -1,6 +1,7 @@
 package com.felixkroemer.smort.domain.deck;
 
 import com.felixkroemer.smort.common.exception.NotFoundException;
+import com.felixkroemer.smort.domain.deck.mapping.JottingEntityMapper;
 import com.felixkroemer.smort.infrastructure.dynamodb.deck.JottingEntity;
 import com.felixkroemer.smort.infrastructure.dynamodb.deck.JottingRepository;
 import java.util.List;
@@ -14,19 +15,26 @@ public class JottingService {
 
   private final JottingRepository jottingRepository;
   private final DeckService deckService;
+  private final JottingEntityMapper jottingEntityMapper;
 
-  public JottingEntity create(UUID deckId, String title, String description) {
+  public Jotting create(UUID deckId, String title, String description) {
     deckService.getMeta(deckId);
     var jotting = new JottingEntity(deckId, UUID.randomUUID(), title, description);
     jottingRepository.save(jotting);
-    return jotting;
+    return jottingEntityMapper.toJotting(jotting);
   }
 
-  public List<JottingEntity> getJottings(UUID deckId) {
-    return jottingRepository.findJottingsByDeckId(deckId);
+  public List<Jotting> getJottings(UUID deckId) {
+    return jottingRepository.findJottingsByDeckId(deckId).stream()
+        .map(jottingEntityMapper::toJotting)
+        .toList();
   }
 
-  public JottingEntity getJotting(UUID deckId, UUID jottingId) {
+  public Jotting getJotting(UUID deckId, UUID jottingId) {
+    return jottingEntityMapper.toJotting(getJottingEntity(deckId, jottingId));
+  }
+
+  private JottingEntity getJottingEntity(UUID deckId, UUID jottingId) {
     return jottingRepository
         .findJotting(deckId, jottingId)
         .orElseThrow(
@@ -35,12 +43,12 @@ public class JottingService {
                     "Could not find jotting. deckId={}, jottingId={}", deckId, jottingId));
   }
 
-  public JottingEntity update(UUID deckId, UUID jottingId, String title, String description) {
-    var jotting = getJotting(deckId, jottingId);
+  public Jotting update(UUID deckId, UUID jottingId, String title, String description) {
+    var jotting = getJottingEntity(deckId, jottingId);
     if (title != null) jotting.setTitle(title);
     if (description != null) jotting.setDescription(description);
     jottingRepository.save(jotting);
-    return jotting;
+    return jottingEntityMapper.toJotting(jotting);
   }
 
   public void delete(UUID deckId, UUID jottingId) {
