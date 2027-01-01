@@ -1,7 +1,9 @@
 package com.felixkroemer.smort.domain.deck;
 
 import com.felixkroemer.smort.common.exception.NotFoundException;
+import com.felixkroemer.smort.domain.chat.ChatMessage;
 import com.felixkroemer.smort.domain.chat.ChatResponse;
+import com.felixkroemer.smort.domain.chat.mapping.ChatMessageEntityMapper;
 import com.felixkroemer.smort.domain.chat.orchestration.ChatOrchestrationService;
 import com.felixkroemer.smort.domain.chat.DeckChatContext;
 import com.felixkroemer.smort.domain.chat.llm.DeckChatToolType;
@@ -40,6 +42,7 @@ import software.amazon.awssdk.enhanced.dynamodb.model.TransactWriteItemsEnhanced
 public class DeckService {
 
   private final ChatOrchestrationService chatOrchestrationService;
+  private final ChatMessageEntityMapper chatMessageEntityMapper;
   private final ChatRepository chatRepository;
   private final DeckRepository deckRepository;
   private final DraftNoteRepository draftNoteRepository;
@@ -94,7 +97,7 @@ public class DeckService {
     return deckEntityMapper.toDeckSettings(deck);
   }
 
-  public List<ChatMessageEntity> chat(UUID deckId, String message) {
+  public List<ChatMessage> chat(UUID deckId, String message) {
     var deck = getMeta(deckId);
 
     String formatInstructions = formattingSettingsResolver.resolve(getDeckSettings(deckId));
@@ -121,7 +124,7 @@ public class DeckService {
         DeckKeys.deckPk(deckId), ctx, message, formatInstructions, toolHandlers);
   }
 
-  public List<ChatMessageEntity> getChat(UUID deckId) {
+  public List<ChatMessage> getChat(UUID deckId) {
     return chatOrchestrationService.getChat(DeckKeys.deckPk(deckId), deckId);
   }
 
@@ -129,7 +132,11 @@ public class DeckService {
     chatRepository.deleteChat(DeckKeys.deckPk(deckId), deckId);
   }
 
-  public DraftNoteEntity getDraftNote(UUID deckId) {
+  public DraftNote getDraftNote(UUID deckId) {
+    return draftNoteEntityMapper.toDraftNote(getDraftNoteEntity(deckId));
+  }
+
+  private DraftNoteEntity getDraftNoteEntity(UUID deckId) {
     return draftNoteRepository
         .findDraftNote(deckId)
         .orElseThrow(() -> new NotFoundException("Could not find draft note. deckId={}", deckId));
@@ -139,9 +146,9 @@ public class DeckService {
     draftNoteRepository.delete(deckId);
   }
 
-  public List<ChatMessageEntity> storeDraftNote(UUID deckId) {
+  public List<ChatMessage> storeDraftNote(UUID deckId) {
     getMeta(deckId);
-    var draft = getDraftNote(deckId);
+    var draft = getDraftNoteEntity(deckId);
 
     var note =
         noteEntityMapper.toNoteEntity(
@@ -166,10 +173,10 @@ public class DeckService {
     chatRepository.saveInTx(txBuilder, addNoteMessageEntity);
     enhancedClient.transactWriteItems(txBuilder.build());
 
-    return List.of(addNoteMessageEntity);
+    return List.of(chatMessageEntityMapper.toChatMessage(addNoteMessageEntity));
   }
 
-  public DeckMetaEntity getMeta(UUID deckId) {
+  DeckMetaEntity getMeta(UUID deckId) {
     return deckRepository
         .findDeckMetaByDeckId(deckId)
         .orElseThrow(() -> new NotFoundException("Could not find deck by id. deckId={}", deckId));
