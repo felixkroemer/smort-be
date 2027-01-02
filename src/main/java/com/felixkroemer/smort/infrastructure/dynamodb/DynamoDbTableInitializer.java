@@ -1,8 +1,7 @@
 package com.felixkroemer.smort.infrastructure.dynamodb;
 
 import lombok.RequiredArgsConstructor;
-import org.springframework.boot.ApplicationArguments;
-import org.springframework.boot.ApplicationRunner;
+import org.springframework.beans.factory.InitializingBean;
 import org.springframework.stereotype.Component;
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
 import software.amazon.awssdk.services.dynamodb.model.AttributeDefinition;
@@ -19,12 +18,12 @@ import software.amazon.awssdk.services.dynamodb.model.ScalarAttributeType;
 
 @Component
 @RequiredArgsConstructor
-public class DynamoDbTableInitializer implements ApplicationRunner {
+public class DynamoDbTableInitializer implements InitializingBean {
 
   private final DynamoDbClient dynamoDbClient;
 
   @Override
-  public void run(ApplicationArguments args) {
+  public void afterPropertiesSet() {
     if (tableExists()) {
       return;
     }
