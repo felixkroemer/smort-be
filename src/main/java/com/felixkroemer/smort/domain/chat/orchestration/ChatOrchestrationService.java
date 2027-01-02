@@ -295,8 +295,10 @@ public class ChatOrchestrationService {
     var assistantChatMessageEntity =
         ChatMessageEntity.assistantText(
             pk, entityId, r.response(), r.meta().responseId(), latestChatMessageResponseId);
-    chatRepository.save(userChatMessageEntity);
-    chatRepository.save(assistantChatMessageEntity);
+    var txBuilder = TransactWriteItemsEnhancedRequest.builder();
+    chatRepository.saveInTx(txBuilder, userChatMessageEntity);
+    chatRepository.saveInTx(txBuilder, assistantChatMessageEntity);
+    enhancedClient.transactWriteItems(txBuilder.build());
     return List.of(userChatMessageEntity, assistantChatMessageEntity);
   }
 }
