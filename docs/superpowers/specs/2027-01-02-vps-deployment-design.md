@@ -5,14 +5,16 @@ Status: proposed
 
 ## Intent and why
 
-Replace the AWS ECS deployment with a single cheap VPS so the app runs for
-roughly EUR 10-15 per month on one platform, using the same
-`amazon/dynamodb-local` image as the local test setup. The setup should be as
-simple as possible: use Docker Compose, Caddy, and AWS SDK built-in behavior
-with as little custom code or configuration as possible.
+Add a single cheap VPS deployment option alongside the existing AWS ECS
+deployment so the app can run for roughly EUR 10-15 per month on one platform,
+using the same `amazon/dynamodb-local` image as the local test setup. The AWS
+deployment stays in place and untouched. The VPS setup should be as simple as
+possible: use Docker Compose, Caddy, and AWS SDK built-in behavior with as
+little custom code or configuration as possible.
 
 ## Goals
 
+- Add the VPS deployment side by side with the existing AWS deployment.
 - Run the existing Spring Boot app, DynamoDB Local, and a TLS-terminating
   reverse proxy on one Hetzner CX22 VPS (Ubuntu 24.04, x86_64).
 - Serve the API over HTTPS at `smort.felixkroemer.com` with the existing flat
@@ -28,7 +30,8 @@ with as little custom code or configuration as possible.
 - Creating the `common-table` table and its GSIs on DynamoDB Local (explicitly
   excluded; the table is assumed to exist).
 - Migrating existing AWS DynamoDB data.
-- Tearing down the existing AWS resources or deleting Terraform code.
+- Changing, tearing down, or replacing the existing AWS resources, Terraform
+  code, or AWS deploy script.
 - High availability, zero-downtime deploys, monitoring/log shipping.
 - Automatic provisioning of the VPS.
 
@@ -118,7 +121,8 @@ Caddy's built-in defaults. All paths are forwarded flat to the app.
 
 ### Deployment script
 
-Replace `scripts/deploy.sh` with a VPS deploy script:
+Add a separate `scripts/deploy-vps.sh` for the VPS deploy; leave
+`scripts/deploy.sh` and the AWS workflow untouched. The VPS script:
 
 1. Build the jar locally with `./mvnw -DskipTests package`.
 2. Copy `target/smort-0.0.1-SNAPSHOT.jar`, `Dockerfile`,
