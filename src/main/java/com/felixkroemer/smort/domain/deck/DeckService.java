@@ -155,16 +155,13 @@ public class DeckService {
             deckId, UUID.randomUUID(), new NoteSchema(draft.getFront(), draft.getBack()), "default");
 
     var addNoteMessageEntity =
-        ChatMessageEntity.toolCall(
+        ChatMessageEntity.userToolCall(
             DeckKeys.deckPk(deckId),
             deckId,
-            Optional.empty(),
             UUID.randomUUID().toString(),
             Optional.empty(),
             UUID.randomUUID().toString(),
             DeckChatToolType.ADD_NOTE.name(),
-            Optional.empty(),
-            true,
             Map.of("front", draft.getFront(), "back", draft.getBack()));
 
     var txBuilder = TransactWriteItemsEnhancedRequest.builder();

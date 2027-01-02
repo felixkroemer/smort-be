@@ -7,12 +7,11 @@ import java.util.Optional;
 public record ChatMessage(
     String entityId,
     ChatMessageType type,
-    Optional<String> response,
+    ChatActor actor,
     Optional<String> message,
     Optional<String> callId,
     Optional<String> toolName,
     Map<String, String> arguments,
-    boolean userInitiated,
     String responseId,
     Optional<String> previousResponseId,
     Instant createdAt) {}

@@ -3,6 +3,7 @@ package com.felixkroemer.smort.domain.chat.orchestration;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.felixkroemer.smort.common.exception.SmortException;
+import com.felixkroemer.smort.domain.chat.ChatActor;
 import com.felixkroemer.smort.domain.chat.ChatMessageType;
 import com.felixkroemer.smort.infrastructure.dynamodb.chat.ChatMessageEntity;
 import com.felixkroemer.smort.infrastructure.dynamodb.chat.ChatRepository;
@@ -21,16 +22,16 @@ public class UserActionContextService {
   public <T> String buildContext(String pk, T entityId) {
     var messages = chatRepository.findAll(pk, entityId);
 
-    var userInitiatedMessages = new ArrayList<ChatMessageEntity>();
+    var recentUserMessages = new ArrayList<ChatMessageEntity>();
     for (var message : messages) {
-      if (!message.isUserInitiated()) {
+      if (message.getActor() != ChatActor.USER) {
         break;
       }
-      userInitiatedMessages.add(message);
+      recentUserMessages.add(message);
     }
 
     var entries =
-        userInitiatedMessages.reversed().stream()
+        recentUserMessages.reversed().stream()
             .filter(m -> m.getType() == ChatMessageType.TOOL_CALL)
             .map(
                 m ->
