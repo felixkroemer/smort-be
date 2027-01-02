@@ -63,7 +63,9 @@ services:
 
   app:
     build: .
-    env_file: .env
+    env_file:
+      - path: .env
+        required: false
     environment:
       AWS_ENDPOINT_URL_DYNAMODB: http://dynamodb-local:8000
       AWS_ACCESS_KEY_ID: local
@@ -77,6 +79,7 @@ services:
 
   dynamodb-local:
     image: amazon/dynamodb-local
+    user: root
     command: "-jar DynamoDBLocal.jar -sharedDb -dbPath /home/dynamodblocal/data"
     ports:
       - "127.0.0.1:8000:8000"
@@ -104,7 +107,7 @@ smort.felixkroemer.com {
 Run: `docker compose config` (skip if Docker CLI is unavailable in this environment).
 Expected: config parses successfully; only `caddy` publishes `80`, `443/tcp`, `443/udp`; `dynamodb-local` publishes only `127.0.0.1:8000`; `app` has no `ports`; volumes `caddy_data`, `caddy_config`, `app_data`, `ddb_data` exist; app environment contains the four `AWS_*` values above; `app` mounts `app_data` at `/data`; `dynamodb-local` mounts `ddb_data` at `/home/dynamodblocal/data`.
 
-Also check `docker compose config` output: service `app` uses `.env` via `env_file`; no AWS secret values are hardcoded in `docker-compose.yaml`.
+Also check `docker compose config` output: service `app` uses optional `.env` via long-syntax `env_file` (`path: .env`, `required: false`); `dynamodb-local` has `user: root`; no AWS secret values are hardcoded in `docker-compose.yaml`.
 
 - [ ] **Step 4: Commit**
 
@@ -122,7 +125,7 @@ git commit -m "feat(deploy): add Docker Compose VPS stack with Caddy"
 - Create: `scripts/deploy-vps.sh` (executable)
 
 **Interfaces:**
-- Consumes: built jar at `target/smort-0.0.1-SNAPSHOT.jar`; files `Dockerfile`, `docker-compose.yaml`, `Caddyfile`.
+- Consumes: built jar at `target/smort-0.0.1-SNAPSHOT.jar`; files `Dockerfile`, `docker-compose.yaml`, `Caddyfile`, `.dockerignore`.
 - Produces: `scripts/deploy-vps.sh` with defaults `VPS_HOST=smort.felixkroemer.com`, `VPS_USER=deploy`, `REMOTE_DIR=/opt/smort`, overridable via environment variables.
 
 - [ ] **Step 1: Fill `.env.example` with placeholder keys**
@@ -155,15 +158,19 @@ REMOTE_DIR="${REMOTE_DIR:-/opt/smort}"
 echo "==> Building application jar"
 ( cd "$ROOT" && ./mvnw -DskipTests package )
 
-echo "==> Ensuring remote directory exists"
-ssh "${VPS_USER}@${VPS_HOST}" "mkdir -p '${REMOTE_DIR}'"
+echo "==> Ensuring remote directories exist"
+ssh "${VPS_USER}@${VPS_HOST}" "mkdir -p '${REMOTE_DIR}' '${REMOTE_DIR}/target'"
 
 echo "==> Copying deployment files to ${VPS_USER}@${VPS_HOST}:${REMOTE_DIR}"
 scp \
   "$ROOT/target/smort-0.0.1-SNAPSHOT.jar" \
+  "${VPS_USER}@${VPS_HOST}:${REMOTE_DIR}/target/"
+
+scp \
   "$ROOT/Dockerfile" \
   "$ROOT/docker-compose.yaml" \
   "$ROOT/Caddyfile" \
+  "$ROOT/.dockerignore" \
   "${VPS_USER}@${VPS_HOST}:${REMOTE_DIR}/"
 
 echo "==> Starting stack"
@@ -175,7 +182,7 @@ echo "==> Deploy complete"
 
 Make it executable: `chmod +x scripts/deploy-vps.sh`.
 
-The script intentionally does not read, copy, or delete `.env` on the server. Use `scp` only for the four listed files; do not add `--delete` or directory-wide sync.
+The script intentionally does not read, copy, or delete `.env` on the server. Use `scp` only for the listed files; do not add `--delete` or directory-wide sync.
 
 - [ ] **Step 3: Verify script syntax and safety**
 
@@ -185,7 +192,7 @@ Expected: exits 0 with no output.
 Run: `git diff --check` and confirm `scripts/deploy-vps.sh` is executable.
 Expected: no whitespace errors; script mode is executable.
 
-Verify by reading the script that it references only `target/smort-0.0.1-SNAPSHOT.jar`, `Dockerfile`, `docker-compose.yaml`, and `Caddyfile` in `scp`, and does not touch `.env`.
+Verify by reading the script that it references only `target/smort-0.0.1-SNAPSHOT.jar`, `Dockerfile`, `docker-compose.yaml`, `Caddyfile`, and `.dockerignore` in `scp`, and does not touch `.env`.
 
 - [ ] **Step 4: Commit**
 
@@ -213,4 +220,5 @@ Not run by implementation agents. After the VPS exists with Docker/Compose, DNS 
 1. Run `./scripts/deploy-vps.sh` from the worktree on this branch.
 2. On the VPS, run `docker compose ps`: all three services running; only `caddy` and loopback `dynamodb-local` ports exposed.
 3. Run `curl -fsS https://smort.felixkroemer.com/actuator/health` and expect an `UP` response.
-4. Run `docker compose restart dynamodb-local` (or restart the stack) and confirm DynamoDB Local still has its data (once any is created) and `app_data` still contains its files.
+4. Run `docker compose logs dynamodb-local` and confirm there are no SQLite `unable to open database file` errors (the health check alone does not touch DynamoDB).
+5. Run `docker compose restart dynamodb-local` (or restart the stack) and confirm DynamoDB Local still has its data (once any is created) and `app_data` still contains its files.

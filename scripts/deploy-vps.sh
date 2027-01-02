@@ -22,6 +22,7 @@ scp \
   "$ROOT/Dockerfile" \
   "$ROOT/docker-compose.yaml" \
   "$ROOT/Caddyfile" \
+  "$ROOT/.dockerignore" \
   "${VPS_USER}@${VPS_HOST}:${REMOTE_DIR}/"
 
 echo "==> Starting stack"

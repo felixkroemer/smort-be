@@ -74,7 +74,9 @@ network:
   named volumes `caddy_data:/data` and `caddy_config:/config`. `depends_on:
   app`. Restart policy `unless-stopped`.
 - `app`: built from the existing root `Dockerfile` (which copies the built
-  jar). Load app config from `env_file: .env`. Set the DynamoDB Local
+  jar). Load app config from the optional `env_file` long syntax
+  (`path: .env`, `required: false`), so a clean checkout without `.env` can
+  still run `docker compose up dynamodb-local`. Set the DynamoDB Local
   connection through AWS SDK environment variables in `environment`:
 
   ```yaml
@@ -86,7 +88,8 @@ network:
 
   Mount named volume `app_data:/data` (matching `BASE_DATA_DIR=/data`). Do not
   publish the app port. Restart policy `unless-stopped`.
-- `dynamodb-local`: `amazon/dynamodb-local`. Run
+- `dynamodb-local`: `amazon/dynamodb-local`, run as `user: root` so it can
+  write to a fresh root-owned named volume at `/home/dynamodblocal/data`. Run
   `-jar DynamoDBLocal.jar -sharedDb -dbPath /home/dynamodblocal/data`, mount
   `ddb_data:/home/dynamodblocal/data`, and publish `127.0.0.1:8000:8000` so the
   existing local development workflow (`docker compose up dynamodb-local`)
@@ -125,9 +128,11 @@ Add a separate `scripts/deploy-vps.sh` for the VPS deploy; leave
 `scripts/deploy.sh` and the AWS workflow untouched. The VPS script:
 
 1. Build the jar locally with `./mvnw -DskipTests package`.
-2. Copy `target/smort-0.0.1-SNAPSHOT.jar`, `Dockerfile`,
-   `docker-compose.yaml`, and `Caddyfile` to `/opt/smort` on the server using
-   `ssh`/`scp`.
+2. Create `/opt/smort` and `/opt/smort/target` on the server, then copy
+   `target/smort-0.0.1-SNAPSHOT.jar` to `/opt/smort/target/` and `Dockerfile`,
+   `docker-compose.yaml`, `Caddyfile`, and `.dockerignore` flat to `/opt/smort`
+   using `ssh`/`scp`. `.dockerignore` keeps `.env` out of the server build
+   context.
 3. Run `docker compose up -d --build` over SSH in `/opt/smort`.
 
 Defaults: host `smort.felixkroemer.com`, user `deploy`, remote dir
