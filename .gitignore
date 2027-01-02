@@ -37,3 +37,5 @@ build/
 .worktrees/
 
 deploy/README.md
+
+docs/superpowers/
