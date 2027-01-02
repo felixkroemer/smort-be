@@ -141,15 +141,16 @@ delete or overwrite the server-side `.env`.
 
 ### One-time server setup
 
-Prepared manually outside the repo (no README or provisioning automation in
-the repo): create the Hetzner CX22 with Ubuntu 24.04 and SSH key, point the
-DNS A record, install Docker Engine with the Compose plugin, create the
-`fekr` user with Docker access, allow SSH/80/443 (TCP and UDP 443) in UFW,
-create `/opt/smort`, copy `.env`, and run the deploy script.
+Documented concisely in `deploy/README.md`: create the Hetzner CX23 with
+Ubuntu 24.04 and SSH key, point the DNS A record, install Docker Engine with
+the Compose plugin, create the `fekr` user with Docker access, allow
+SSH/80/443 (TCP and UDP 443) in the Hetzner Cloud Firewall, create
+`/opt/smort`, copy `.env`, and run the deploy script.
 
 ### Out of scope / left to the builder
 
-- Server provisioning/setup artifacts are not committed to the repo.
+- Server provisioning automation is not committed to the repo; only the manual
+  setup steps in `deploy/README.md`.
 - Whether the compose stack reuses the root `docker-compose.yaml` (preferred
   for one file) or lives under `deploy/`; using the root file keeps one Compose
   project and preserves `docker compose up dynamodb-local` locally.
