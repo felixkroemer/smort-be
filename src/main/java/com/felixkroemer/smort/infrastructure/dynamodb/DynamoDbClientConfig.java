@@ -41,7 +41,7 @@ public class DynamoDbClientConfig {
   }
 
   @Bean
-  @Profile("!local")
+  @Profile("!local && !test")
   DynamoDbClient dynamoDbClient() {
     return DynamoDbClient.create();
   }
@@ -53,7 +53,7 @@ public class DynamoDbClientConfig {
   }
 
   @Bean
-  @Profile("!local")
+  @Profile("!local && !test")
   DynamoDbEnhancedClient createDynamoDbEnhancedClient(DynamoDbClient dynamoDbClient) {
     return DynamoDbEnhancedClient.builder().dynamoDbClient(dynamoDbClient).build();
   }

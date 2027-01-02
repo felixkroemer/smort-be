@@ -12,6 +12,7 @@ import software.amazon.awssdk.enhanced.dynamodb.DynamoDbEnhancedClient;
 import software.amazon.awssdk.enhanced.dynamodb.DynamoDbIndex;
 import software.amazon.awssdk.enhanced.dynamodb.DynamoDbTable;
 import software.amazon.awssdk.enhanced.dynamodb.TableSchema;
+import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -27,6 +28,11 @@ class SmortApplicationTests {
 
   @TestConfiguration
   static class DynamoDbTestConfig {
+
+    @Bean
+    DynamoDbClient dynamoDbClient() {
+      return mock(DynamoDbClient.class);
+    }
 
     @Bean
     DynamoDbEnhancedClient dynamoDbEnhancedClient() {
