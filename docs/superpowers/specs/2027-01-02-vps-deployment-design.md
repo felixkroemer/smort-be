@@ -135,7 +135,7 @@ Add a separate `scripts/deploy-vps.sh` for the VPS deploy; leave
    context.
 3. Run `docker compose up -d --build` over SSH in `/opt/smort`.
 
-Defaults: host `smort.felixkroemer.com`, user `deploy`, remote dir
+Defaults: host `smort.felixkroemer.com`, user `fekr`, remote dir
 `/opt/smort`, overridable with environment variables. The script must never
 delete or overwrite the server-side `.env`.
 
@@ -144,7 +144,7 @@ delete or overwrite the server-side `.env`.
 Prepared manually outside the repo (no README or provisioning automation in
 the repo): create the Hetzner CX22 with Ubuntu 24.04 and SSH key, point the
 DNS A record, install Docker Engine with the Compose plugin, create the
-`deploy` user with Docker access, allow SSH/80/443 (TCP and UDP 443) in UFW,
+`fekr` user with Docker access, allow SSH/80/443 (TCP and UDP 443) in UFW,
 create `/opt/smort`, copy `.env`, and run the deploy script.
 
 ### Out of scope / left to the builder

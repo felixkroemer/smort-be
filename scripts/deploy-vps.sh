@@ -4,7 +4,7 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT="$(dirname "$SCRIPT_DIR")"
 VPS_HOST="${VPS_HOST:-smort.felixkroemer.com}"
-VPS_USER="${VPS_USER:-deploy}"
+VPS_USER="${VPS_USER:-fekr}"
 REMOTE_DIR="${REMOTE_DIR:-/opt/smort}"
 
 echo "==> Building application jar"
