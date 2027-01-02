@@ -16,8 +16,7 @@
 - Never merge the feature branch into main/master yourself. Stop after pushing
   the branch and let the human review it. Only merge when the human explicitly
   asks you to merge.
-- Implementation plans and spec documents (in docs/superpowers/) live on the
-  feature branch only; do not merge them into main.
+- After merging into main/master, push main/master to origin.
 - After a feature branch is merged into main/master, delete its worktree
   (worktrees under .worktrees/ are disposable).
 
