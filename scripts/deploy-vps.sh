@@ -10,12 +10,15 @@ REMOTE_DIR="${REMOTE_DIR:-/opt/smort}"
 echo "==> Building application jar"
 ( cd "$ROOT" && ./mvnw -DskipTests package )
 
-echo "==> Ensuring remote directory exists"
-ssh "${VPS_USER}@${VPS_HOST}" "mkdir -p '${REMOTE_DIR}'"
+echo "==> Ensuring remote directories exist"
+ssh "${VPS_USER}@${VPS_HOST}" "mkdir -p '${REMOTE_DIR}' '${REMOTE_DIR}/target'"
 
 echo "==> Copying deployment files to ${VPS_USER}@${VPS_HOST}:${REMOTE_DIR}"
 scp \
   "$ROOT/target/smort-0.0.1-SNAPSHOT.jar" \
+  "${VPS_USER}@${VPS_HOST}:${REMOTE_DIR}/target/"
+
+scp \
   "$ROOT/Dockerfile" \
   "$ROOT/docker-compose.yaml" \
   "$ROOT/Caddyfile" \
