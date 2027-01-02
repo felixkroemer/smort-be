@@ -169,7 +169,7 @@ public class ChatOrchestrationService {
               handleChatMessageTextResponse(pk, ctx.deckId(), message, r, latestChatMessageResponseId);
           case DraftNoteToolChatResponse r ->
               handleDraftNoteToolResponse(
-                  pk, ctx.deckId(), r, latestChatMessageResponseId, toolHandlers);
+                  pk, ctx.deckId(), message, r, latestChatMessageResponseId, toolHandlers);
           default -> throw new SmortException("Unexpected message type received");
         };
     return chatMessages.stream().map(chatMessageEntityMapper::toChatMessage).toList();
@@ -231,6 +231,7 @@ public class ChatOrchestrationService {
   private @NonNull <T> List<ChatMessageEntity> handleDraftNoteToolResponse(
       String pk,
       T entityId,
+      String message,
       DraftNoteToolChatResponse draftNoteToolChatMessageResponse,
       Optional<String> latestChatMessageResponseId,
       Map<Class<? extends ChatResponse>, ToolCallHandler> toolHandlers) {
@@ -240,6 +241,14 @@ public class ChatOrchestrationService {
             draftNoteToolChatMessageResponse.meta().responseId());
     if (ackResponse instanceof TextChatResponse(String response, ChatMessageMeta meta)) {
       var txBuilder = TransactWriteItemsEnhancedRequest.builder();
+      var userChatMessageEntity =
+          ChatMessageEntity.userText(
+              pk,
+              entityId,
+              message,
+              draftNoteToolChatMessageResponse.meta().responseId(),
+              latestChatMessageResponseId);
+      chatRepository.saveInTx(txBuilder, userChatMessageEntity);
       var toolCallChatMessageEntity =
           ChatMessageEntity.assistantToolCall(
               pk,
@@ -266,7 +275,7 @@ public class ChatOrchestrationService {
 
       applyToolEffect(txBuilder, draftNoteToolChatMessageResponse, toolHandlers);
       enhancedClient.transactWriteItems(txBuilder.build());
-      return List.of(toolCallChatMessageEntity, chatMessageEntity);
+      return List.of(userChatMessageEntity, toolCallChatMessageEntity, chatMessageEntity);
     } else {
       throw new SmortException("Expected ChatMessageTextResponse in response to tool call ack.");
     }
