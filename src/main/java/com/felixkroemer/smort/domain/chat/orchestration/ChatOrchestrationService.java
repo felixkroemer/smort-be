@@ -217,7 +217,7 @@ public class ChatOrchestrationService {
               entityId,
               response,
               meta.responseId(),
-              storeNoteToolChatMessageResponse.meta().responseId());
+              Optional.of(storeNoteToolChatMessageResponse.meta().responseId()));
       chatRepository.saveInTx(txBuilder, chatMessageEntity);
 
       applyToolEffect(txBuilder, storeNoteToolChatMessageResponse, toolHandlers);
@@ -270,7 +270,7 @@ public class ChatOrchestrationService {
               entityId,
               response,
               meta.responseId(),
-              draftNoteToolChatMessageResponse.meta().responseId());
+              Optional.of(draftNoteToolChatMessageResponse.meta().responseId()));
       chatRepository.saveInTx(txBuilder, chatMessageEntity);
 
       applyToolEffect(txBuilder, draftNoteToolChatMessageResponse, toolHandlers);
