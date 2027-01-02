@@ -9,6 +9,7 @@
   commit .idea/ or any of its contents.
 - Never start implementation on main/master. Always create a feature branch
   for any plan or task before writing code.
+- Base new feature branches on main/master unless explicitly told otherwise.
 - Commit all work to the feature branch; leave main untouched.
 - When a task or plan is complete, push the feature branch to origin. Do not
   present the finishing-a-development-branch menu; pushing to origin is the
