@@ -147,32 +147,6 @@ public class DeckService {
   }
 
   public List<ChatMessage> storeDraftNote(UUID deckId) {
-    getMeta(deckId);
-    var draft = getDraftNoteEntity(deckId);
-
-    var note =
-        noteEntityMapper.toNoteEntity(
-            deckId, UUID.randomUUID(), new NoteSchema(draft.getFront(), draft.getBack()), "default");
-
-    var addNoteMessageEntity =
-        ChatMessageEntity.toolCall(
-            DeckKeys.deckPk(deckId),
-            deckId,
-            Optional.empty(),
-            UUID.randomUUID().toString(),
-            Optional.empty(),
-            UUID.randomUUID().toString(),
-            DeckChatToolType.ADD_NOTE.name(),
-            Optional.empty(),
-            true,
-            Map.of("front", draft.getFront(), "back", draft.getBack()));
-
-    var txBuilder = TransactWriteItemsEnhancedRequest.builder();
-    deckRepository.saveNoteInTx(txBuilder, note);
-    draftNoteRepository.deleteInTxIfPresent(txBuilder, deckId);
-    chatRepository.saveInTx(txBuilder, addNoteMessageEntity);
-    enhancedClient.transactWriteItems(txBuilder.build());
-
     return List.of(chatMessageEntityMapper.toChatMessage(addNoteMessageEntity));
   }
 

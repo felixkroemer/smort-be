@@ -67,16 +67,13 @@ public class ChatOrchestrationService {
     var storeNoteToolChatMessage = noteChatService.formatNote(content, formatInstructions);
 
     var formatChatMessageEntity =
-        ChatMessageEntity.toolCall(
+        ChatMessageEntity.userToolCall(
             pk,
             entityId,
-            Optional.empty(),
             storeNoteToolChatMessage.meta().responseId(),
             Optional.empty(),
             storeNoteToolChatMessage.callId(),
             NoteChatToolType.STORE_NOTE.name(),
-            Optional.empty(),
-            true,
             Map.of(
                 "front",
                 storeNoteToolChatMessage.front(),
@@ -105,16 +102,13 @@ public class ChatOrchestrationService {
     arguments.put("back", back);
 
     var storeNoteChatMessageEntity =
-        ChatMessageEntity.toolCall(
+        ChatMessageEntity.userToolCall(
             pk,
             entityId,
-            Optional.empty(),
             meta.responseId(),
             Optional.empty(),
             storeNoteToolChatMessage.callId(),
             NoteChatToolType.STORE_NOTE.name(),
-            Optional.empty(),
-            true,
             arguments);
 
     var txBuilder = TransactWriteItemsEnhancedRequest.builder();
@@ -193,21 +187,23 @@ public class ChatOrchestrationService {
             storeNoteToolChatMessageResponse.callId(),
             storeNoteToolChatMessageResponse.meta().responseId());
     if (ackResponse instanceof TextChatResponse(String response, ChatMessageMeta meta)) {
-
-      // (message -> tool call response) -> (ackMessage -> ackMessage response)
-
       var txBuilder = TransactWriteItemsEnhancedRequest.builder();
-      var toolCallChatMessageEntity =
-          ChatMessageEntity.toolCall(
+      var userChatMessageEntity =
+          ChatMessageEntity.userText(
               pk,
               entityId,
-              Optional.of(message),
+              message,
+              storeNoteToolChatMessageResponse.meta().responseId(),
+              latestChatMessageResponseId);
+      chatRepository.saveInTx(txBuilder, userChatMessageEntity);
+      var toolCallChatMessageEntity =
+          ChatMessageEntity.assistantToolCall(
+              pk,
+              entityId,
               storeNoteToolChatMessageResponse.meta().responseId(),
               latestChatMessageResponseId,
               storeNoteToolChatMessageResponse.callId(),
               NoteChatToolType.STORE_NOTE.name(),
-              Optional.empty(),
-              false,
               Map.of(
                   "front",
                   storeNoteToolChatMessageResponse.front(),
@@ -216,19 +212,17 @@ public class ChatOrchestrationService {
       chatRepository.saveInTx(txBuilder, toolCallChatMessageEntity);
 
       var chatMessageEntity =
-          ChatMessageEntity.text(
+          ChatMessageEntity.assistantText(
               pk,
               entityId,
-              Optional.empty(), // could include ackResponse message here, but not necessary
-              meta.responseId(),
-              latestChatMessageResponseId,
               response,
-              Map.of());
+              meta.responseId(),
+              storeNoteToolChatMessageResponse.meta().responseId());
       chatRepository.saveInTx(txBuilder, chatMessageEntity);
 
       applyToolEffect(txBuilder, storeNoteToolChatMessageResponse, toolHandlers);
       enhancedClient.transactWriteItems(txBuilder.build());
-      return List.of(toolCallChatMessageEntity, chatMessageEntity);
+      return List.of(userChatMessageEntity, toolCallChatMessageEntity, chatMessageEntity);
     } else {
       throw new SmortException("Expected ChatMessageTextResponse in response to tool call ack.");
     }
@@ -247,16 +241,13 @@ public class ChatOrchestrationService {
     if (ackResponse instanceof TextChatResponse(String response, ChatMessageMeta meta)) {
       var txBuilder = TransactWriteItemsEnhancedRequest.builder();
       var toolCallChatMessageEntity =
-          ChatMessageEntity.toolCall(
+          ChatMessageEntity.assistantToolCall(
               pk,
               entityId,
-              Optional.empty(),
               draftNoteToolChatMessageResponse.meta().responseId(),
               latestChatMessageResponseId,
               draftNoteToolChatMessageResponse.callId(),
               DeckChatToolType.DRAFT_NOTE.name(),
-              Optional.empty(),
-              false,
               Map.of(
                   "front",
                   draftNoteToolChatMessageResponse.front(),
@@ -265,14 +256,12 @@ public class ChatOrchestrationService {
       chatRepository.saveInTx(txBuilder, toolCallChatMessageEntity);
 
       var chatMessageEntity =
-          ChatMessageEntity.text(
+          ChatMessageEntity.assistantText(
               pk,
               entityId,
-              Optional.empty(),
-              meta.responseId(),
-              latestChatMessageResponseId,
               response,
-              Map.of());
+              meta.responseId(),
+              draftNoteToolChatMessageResponse.meta().responseId());
       chatRepository.saveInTx(txBuilder, chatMessageEntity);
 
       applyToolEffect(txBuilder, draftNoteToolChatMessageResponse, toolHandlers);
@@ -300,16 +289,14 @@ public class ChatOrchestrationService {
       String message,
       TextChatResponse r,
       Optional<String> latestChatMessageResponseId) {
-    var chatMessageEntity =
-        ChatMessageEntity.text(
-            pk,
-            entityId,
-            Optional.of(message),
-            r.meta().responseId(),
-            latestChatMessageResponseId,
-            r.response(),
-            Map.of());
-    chatRepository.save(chatMessageEntity);
-    return List.of(chatMessageEntity);
+    var userChatMessageEntity =
+        ChatMessageEntity.userText(
+            pk, entityId, message, r.meta().responseId(), latestChatMessageResponseId);
+    var assistantChatMessageEntity =
+        ChatMessageEntity.assistantText(
+            pk, entityId, r.response(), r.meta().responseId(), latestChatMessageResponseId);
+    chatRepository.save(userChatMessageEntity);
+    chatRepository.save(assistantChatMessageEntity);
+    return List.of(userChatMessageEntity, assistantChatMessageEntity);
   }
 }

@@ -1,5 +1,6 @@
 package com.felixkroemer.smort.infrastructure.dynamodb.chat;
 
+import com.felixkroemer.smort.domain.chat.ChatActor;
 import com.felixkroemer.smort.domain.chat.ChatMessageType;
 import com.felixkroemer.smort.infrastructure.dynamodb.keys.sort.ChatKeys;
 import java.time.Instant;
@@ -26,81 +27,105 @@ public class ChatMessageEntity extends AbstractChatMessageEntity {
 
   private String entityId;
 
-  public ChatMessageEntity(
+  private ChatMessageEntity(
       String pk,
       String entityId,
+      ChatActor actor,
+      ChatMessageType type,
       Optional<String> message,
       String responseId,
       Optional<String> previousResponseId,
       Instant createdAt,
-      ChatMessageType type,
-      Optional<String> response,
       Optional<String> callId,
       Optional<String> toolName,
-      Map<String, String> arguments,
-      boolean userInitiated) {
-    super(
-        type,
-        response,
-        message,
-        callId,
-        toolName,
-        arguments,
-        userInitiated,
-        responseId,
-        previousResponseId,
-        createdAt);
+      Map<String, String> arguments) {
+    super(type, actor, message, callId, toolName, arguments, responseId, previousResponseId, createdAt);
     this.entityId = entityId;
     this.pk = pk;
-    this.sk = ChatKeys.chatMessageSk(entityId, createdAt, responseId, userInitiated);
+    this.sk = ChatKeys.chatMessageSk(entityId, createdAt, responseId, actor);
   }
 
-  public static <T> ChatMessageEntity text(
+  public static <T> ChatMessageEntity userText(
       String pk,
       T entityId,
-      Optional<String> message,
+      String message,
       String responseId,
-      Optional<String> previousResponseId,
-      String response,
-      Map<String, String> arguments) {
+      Optional<String> previousResponseId) {
     return new ChatMessageEntity(
         pk,
         String.valueOf(entityId),
-        message,
+        ChatActor.USER,
+        ChatMessageType.TEXT,
+        Optional.of(message),
         responseId,
         previousResponseId,
         Instant.now(),
-        ChatMessageType.TEXT,
-        Optional.of(response),
         Optional.empty(),
         Optional.empty(),
-        arguments,
-        false);
+        Map.of());
   }
 
-  public static <T> ChatMessageEntity toolCall(
+  public static <T> ChatMessageEntity assistantText(
       String pk,
       T entityId,
-      Optional<String> message,
+      String message,
+      String responseId,
+      Optional<String> previousResponseId) {
+    return new ChatMessageEntity(
+        pk,
+        String.valueOf(entityId),
+        ChatActor.ASSISTANT,
+        ChatMessageType.TEXT,
+        Optional.of(message),
+        responseId,
+        previousResponseId,
+        Instant.now(),
+        Optional.empty(),
+        Optional.empty(),
+        Map.of());
+  }
+
+  public static <T> ChatMessageEntity assistantToolCall(
+      String pk,
+      T entityId,
       String responseId,
       Optional<String> previousResponseId,
       String callId,
       String toolName,
-      Optional<String> response,
-      boolean userInitiated,
       Map<String, String> arguments) {
     return new ChatMessageEntity(
         pk,
         String.valueOf(entityId),
-        message,
+        ChatActor.ASSISTANT,
+        ChatMessageType.TOOL_CALL,
+        Optional.empty(),
         responseId,
         previousResponseId,
         Instant.now(),
-        ChatMessageType.TOOL_CALL,
-        response,
         Optional.of(callId),
         Optional.of(toolName),
-        arguments,
-        userInitiated);
+        arguments);
+  }
+
+  public static <T> ChatMessageEntity userToolCall(
+      String pk,
+      T entityId,
+      String responseId,
+      Optional<String> previousResponseId,
+      String callId,
+      String toolName,
+      Map<String, String> arguments) {
+    return new ChatMessageEntity(
+        pk,
+        String.valueOf(entityId),
+        ChatActor.USER,
+        ChatMessageType.TOOL_CALL,
+        Optional.empty(),
+        responseId,
+        previousResponseId,
+        Instant.now(),
+        Optional.of(callId),
+        Optional.of(toolName),
+        arguments);
   }
 }

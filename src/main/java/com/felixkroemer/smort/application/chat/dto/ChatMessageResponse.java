@@ -1,14 +1,15 @@
 package com.felixkroemer.smort.application.chat.dto;
 
+import com.felixkroemer.smort.domain.chat.ChatActor;
+import com.felixkroemer.smort.domain.chat.ChatMessageType;
 import java.time.Instant;
 import java.util.Map;
 import java.util.Optional;
 
 public record ChatMessageResponse(
-    String type,
-    Optional<String> response,
-    Optional<String> toolName,
+    ChatMessageType type,
+    ChatActor actor,
     Optional<String> message,
-    boolean userInitiated,
+    Optional<String> toolName,
     Instant createdAt,
     Map<String, String> arguments) {}
