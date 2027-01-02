@@ -27,26 +27,35 @@ import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
 @Configuration
 public class DynamoDbClientConfig {
 
-  private static final String COMMON_TABLE_NAME = "common-table";
+  static final String COMMON_TABLE_NAME = "common-table";
 
   @Bean
   @Profile("local")
-  DynamoDbEnhancedClient createLocalDynamoDbClient() {
-    DynamoDbClient dynamoDbClient =
-        DynamoDbClient.builder()
-            .endpointOverride(URI.create("http://localhost:8000"))
-            .region(Region.EU_CENTRAL_1)
-            .credentialsProvider(
-                StaticCredentialsProvider.create(AwsBasicCredentials.create("local", "local")))
-            .build();
+  DynamoDbClient localDynamoDbClient() {
+    return DynamoDbClient.builder()
+        .endpointOverride(URI.create("http://localhost:8000"))
+        .region(Region.EU_CENTRAL_1)
+        .credentialsProvider(
+            StaticCredentialsProvider.create(AwsBasicCredentials.create("local", "local")))
+        .build();
+  }
 
+  @Bean
+  @Profile("!local")
+  DynamoDbClient dynamoDbClient() {
+    return DynamoDbClient.create();
+  }
+
+  @Bean
+  @Profile("local")
+  DynamoDbEnhancedClient createLocalDynamoDbClient(DynamoDbClient dynamoDbClient) {
     return DynamoDbEnhancedClient.builder().dynamoDbClient(dynamoDbClient).build();
   }
 
   @Bean
   @Profile("!local")
-  DynamoDbEnhancedClient createDynamoDbEnhancedClient() {
-    return DynamoDbEnhancedClient.create();
+  DynamoDbEnhancedClient createDynamoDbEnhancedClient(DynamoDbClient dynamoDbClient) {
+    return DynamoDbEnhancedClient.builder().dynamoDbClient(dynamoDbClient).build();
   }
 
   @Bean
