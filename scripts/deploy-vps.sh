@@ -20,13 +20,13 @@ scp \
 
 scp \
   "$ROOT/Dockerfile" \
-  "$ROOT/docker-compose.yaml" \
+  "$ROOT/docker-compose.vps.yaml" \
   "$ROOT/Caddyfile" \
   "$ROOT/.dockerignore" \
   "${VPS_USER}@${VPS_HOST}:${REMOTE_DIR}/"
 
 echo "==> Starting stack"
 ssh "${VPS_USER}@${VPS_HOST}" \
-  "cd '${REMOTE_DIR}' && docker compose up -d --build && docker compose restart caddy"
+  "cd '${REMOTE_DIR}' && docker compose -f docker-compose.vps.yaml up -d --build && docker compose -f docker-compose.vps.yaml restart caddy"
 
 echo "==> Deploy complete"

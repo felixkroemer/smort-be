@@ -35,15 +35,15 @@
 ### Task 1: Compose stack and Caddyfile
 
 **Files:**
-- Modify: `docker-compose.yaml`
+- Create: `docker-compose.vps.yaml`
 - Create: `Caddyfile`
 
 **Interfaces:**
 - Produces: Compose services `caddy`, `app`, `dynamodb-local`; named volumes `caddy_data`, `caddy_config`, `app_data`, `ddb_data`; internal hosts `app:8080` and `dynamodb-local:8000`; `Caddyfile` site block for `smort.felixkroemer.com`.
 
-- [ ] **Step 1: Update `docker-compose.yaml`**
+- [ ] **Step 1: Create `docker-compose.vps.yaml`**
 
-Replace the file contents with:
+Create the file with contents:
 
 ```yaml
 services:
@@ -104,15 +104,15 @@ smort.felixkroemer.com {
 
 - [ ] **Step 3: Verify Compose config and exposure**
 
-Run: `docker compose config` (skip if Docker CLI is unavailable in this environment).
+Run: `docker compose -f docker-compose.vps.yaml config` (skip if Docker CLI is unavailable in this environment).
 Expected: config parses successfully; only `caddy` publishes `80`, `443/tcp`, `443/udp`; `dynamodb-local` publishes only `127.0.0.1:8000`; `app` has no `ports`; volumes `caddy_data`, `caddy_config`, `app_data`, `ddb_data` exist; app environment contains the four `AWS_*` values above; `app` mounts `app_data` at `/data`; `dynamodb-local` mounts `ddb_data` at `/home/dynamodblocal/data`.
 
-Also check `docker compose config` output: service `app` uses optional `.env` via long-syntax `env_file` (`path: .env`, `required: false`); `dynamodb-local` has `user: root`; no AWS secret values are hardcoded in `docker-compose.yaml`.
+Also check `docker compose -f docker-compose.vps.yaml config` output: service `app` uses optional `.env` via long-syntax `env_file` (`path: .env`, `required: false`); `dynamodb-local` has `user: root`; no AWS secret values are hardcoded in `docker-compose.vps.yaml`.
 
 - [ ] **Step 4: Commit**
 
 ```bash
-git add docker-compose.yaml Caddyfile
+git add docker-compose.vps.yaml Caddyfile
 git commit -m "feat(deploy): add Docker Compose VPS stack with Caddy"
 ```
 
@@ -125,7 +125,7 @@ git commit -m "feat(deploy): add Docker Compose VPS stack with Caddy"
 - Create: `scripts/deploy-vps.sh` (executable)
 
 **Interfaces:**
-- Consumes: built jar at `target/smort-0.0.1-SNAPSHOT.jar`; files `Dockerfile`, `docker-compose.yaml`, `Caddyfile`, `.dockerignore`.
+- Consumes: built jar at `target/smort-0.0.1-SNAPSHOT.jar`; files `Dockerfile`, `docker-compose.vps.yaml`, `Caddyfile`, `.dockerignore`.
 - Produces: `scripts/deploy-vps.sh` with defaults `VPS_HOST=smort.felixkroemer.com`, `VPS_USER=fekr`, `REMOTE_DIR=/opt/smort`, overridable via environment variables.
 
 - [ ] **Step 1: Fill `.env.example` with placeholder keys**
@@ -168,14 +168,14 @@ scp \
 
 scp \
   "$ROOT/Dockerfile" \
-  "$ROOT/docker-compose.yaml" \
+  "$ROOT/docker-compose.vps.yaml" \
   "$ROOT/Caddyfile" \
   "$ROOT/.dockerignore" \
   "${VPS_USER}@${VPS_HOST}:${REMOTE_DIR}/"
 
 echo "==> Starting stack"
 ssh "${VPS_USER}@${VPS_HOST}" \
-  "cd '${REMOTE_DIR}' && docker compose up -d --build && docker compose restart caddy"
+  "cd '${REMOTE_DIR}' && docker compose -f docker-compose.vps.yaml up -d --build && docker compose -f docker-compose.vps.yaml restart caddy"
 
 echo "==> Deploy complete"
 ```
@@ -192,7 +192,7 @@ Expected: exits 0 with no output.
 Run: `git diff --check` and confirm `scripts/deploy-vps.sh` is executable.
 Expected: no whitespace errors; script mode is executable.
 
-Verify by reading the script that it references only `target/smort-0.0.1-SNAPSHOT.jar`, `Dockerfile`, `docker-compose.yaml`, `Caddyfile`, and `.dockerignore` in `scp`, and does not touch `.env`.
+Verify by reading the script that it references only `target/smort-0.0.1-SNAPSHOT.jar`, `Dockerfile`, `docker-compose.vps.yaml`, `Caddyfile`, and `.dockerignore` in `scp`, and does not touch `.env`.
 
 - [ ] **Step 4: Commit**
 
@@ -211,7 +211,7 @@ git commit -m "feat(deploy): add VPS deploy script"
 - [ ] **Step 1: Review branch diff against AWS side-by-side constraint**
 
 Run: `git diff --stat d8d1bab` and `git diff d8d1bab -- terraform scripts/deploy.sh`
-Expected: `terraform/` and `scripts/deploy.sh` have no changes; only design/plan docs, `docker-compose.yaml`, `Caddyfile`, `.env.example`, and `scripts/deploy-vps.sh` changed.
+Expected: `terraform/` and `scripts/deploy.sh` have no changes; only design/plan docs, `docker-compose.vps.yaml`, `Caddyfile`, `.env.example`, and `scripts/deploy-vps.sh` changed.
 
 - [ ] **Step 2: Human deployment smoke test after VPS creation**
 

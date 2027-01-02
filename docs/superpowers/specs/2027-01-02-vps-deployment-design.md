@@ -66,8 +66,9 @@ little custom code or configuration as possible.
 
 ### Compose stack
 
-One `docker-compose.yaml` at the repo root with three services on the default
-network:
+One `docker-compose.vps.yaml` at the repo root with three services on the
+default network. The local development compose file stays the default
+`docker-compose.yaml`:
 
 - `caddy`: official `caddy:2-alpine` image. Publish `80:80`, `443:443`, and
   `443:443/udp`. Mount `./Caddyfile` read-only at `/etc/caddy/Caddyfile`, and
@@ -130,10 +131,11 @@ Add a separate `scripts/deploy-vps.sh` for the VPS deploy; leave
 1. Build the jar locally with `./mvnw -DskipTests package`.
 2. Create `/opt/smort` and `/opt/smort/target` on the server, then copy
    `target/smort-0.0.1-SNAPSHOT.jar` to `/opt/smort/target/` and `Dockerfile`,
-   `docker-compose.yaml`, `Caddyfile`, and `.dockerignore` flat to `/opt/smort`
-   using `ssh`/`scp`. `.dockerignore` keeps `.env` out of the server build
-   context.
-3. Run `docker compose up -d --build` over SSH in `/opt/smort`.
+   `docker-compose.vps.yaml`, `Caddyfile`, and `.dockerignore` flat to
+   `/opt/smort` using `ssh`/`scp`. `.dockerignore` keeps `.env` out of the
+   server build context.
+3. Run `docker compose -f docker-compose.vps.yaml up -d --build` over SSH in
+   `/opt/smort`.
 
 Defaults: host `smort.felixkroemer.com`, user `fekr`, remote dir
 `/opt/smort`, overridable with environment variables. The script must never
@@ -151,7 +153,6 @@ SSH/80/443 (TCP and UDP 443) in the Hetzner Cloud Firewall, create
 
 - Server provisioning automation is not committed to the repo; only the manual
   setup steps in `deploy/README.md`.
-- Whether the compose stack reuses the root `docker-compose.yaml` (preferred
-  for one file) or lives under `deploy/`; using the root file keeps one Compose
-  project and preserves `docker compose up dynamodb-local` locally.
+- The VPS stack lives in the root `docker-compose.vps.yaml`, while the root
+  `docker-compose.yaml` remains the local development compose file.
 - Verification commands and smoke-test instructions.
